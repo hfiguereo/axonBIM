@@ -70,7 +70,8 @@ func handle_viewport_gui_input(event: InputEvent) -> bool:
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 			if _orthographic_zoom_locked and _view_preset != "persp":
 				return true
-			var steps := 1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+			# Rueda arriba = acercar (convención CAD / navegadores mapas).
+			var steps := -1.0 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
 			if mb.shift_pressed:
 				steps *= 2.5
 			zoom_wheel_steps(steps)

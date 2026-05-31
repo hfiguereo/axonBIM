@@ -13,7 +13,7 @@
 
 | Organismo | Documentos | Fase(s) | Estado | Carpeta |
 |-----------|------------|---------|--------|---------|
-| **MIVED** (Min. Vivienda, Hábitat y Edificaciones) | CCRD Vol. I (2025, 689 pgs) + CCRD Vol. II (2025, 465 pgs) | Bloqueante v1.0 | 🟡 TOC extraído, constantes pendientes | [`mived/`](mived/) |
+| **MIVED** (Min. Vivienda, Hábitat y Edificaciones) | CCRD Vol. I–II completos + Vol. II–V temáticos (2025) | Bloqueante v1.0 | 🟡 8 PDFs + 6 extractos; constantes pendientes | [`mived/`](mived/) |
 | **MOPC** (Min. Obras Públicas y Comunicaciones) | 23 reglamentos R-001…R-033 (edificación) | Bloqueante v1.0 parcial | 🟡 Inventariado, 6 extractos esqueleto | [`mopc/`](mopc/) |
 | Otros (CONARTED, INDOCAL, INAPA, SIE, ONESVIE) | — | Post-v1.0 | No cargado | [`sources/otros/`](sources/otros/) |
 
@@ -25,10 +25,11 @@ Glosario de siglas: [`glosario-organismos.md`](glosario-organismos.md).
 
 | Doc | Contenido | Estado |
 |-----|-----------|--------|
+| CCRD Vol. V Título 1 | Espacios mínimos vivienda urbana (sustituye R-016) | 🟡 PDF + TOC; tablas numéricas por extraer |
 | CCRD Vol. I §3.7 | Presentación de planos, disposiciones generales | 🔴 Por extraer |
 | MOPC R-005 | Dibujo de planos (simbología, cajetín, capas) | 🔴 Por extraer (PDF escaneado, requiere OCR) |
 | MOPC R-007 | Accesibilidad (anchos, rampas, baños) | 🔴 Por extraer |
-| MOPC R-016 | Espacios mínimos en vivienda | 🔴 Por extraer |
+| MOPC R-016 | Espacios mínimos — **referencia histórica** | 🟡 Sustituido por CCRD Vol. V; mantener hasta cerrar extracto |
 | MOPC R-031 | Circulación vertical (escaleras, ascensores) | 🔴 Por extraer |
 | MOPC R-032 | Incendios (rutas de escape, compartimentación) | 🔴 Por extraer |
 

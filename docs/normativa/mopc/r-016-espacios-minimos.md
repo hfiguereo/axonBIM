@@ -4,22 +4,18 @@
 > **Título oficial:** Recomendaciones Provisionales para Espacios Mínimos en la Vivienda Urbana
 > **Autoridad emisora:** MOPC
 > **Páginas:** 58
-> **Vigencia:** Vigente (pendiente verificar si CCRD lo sustituye).
-> **Estado de extracción:** 🔴 **Bloqueante para Fase 3 (validador de áreas habitables).** PDF con texto extraíble 📄.
+> **Vigencia:** Vigente (2025). **Superseded by:** [`ccrd-vol-v-diseno-arquitectonico.md`](../mived/ccrd-vol-v-diseno-arquitectonico.md) (CCRD Vol. V Título 1) para proyectos bajo CCRD.
+> **Estado de extracción:** 🟡 Referencia histórica. **No usar como fuente primaria** si Vol. V está integrado; extraer tablas desde Vol. V Cap. 1.3.
 
 ---
 
 ## 1. Por qué importa para AxonBIM
 
-R-016 define áreas mínimas obligatorias por tipo de habitación en vivienda urbana:
+R-016 define áreas mínimas obligatorias por tipo de habitación en vivienda urbana (edición MOPC histórica).
 
-- Sala, comedor, cocina (mínimo por espacio y combinados).
-- Dormitorio principal, dormitorio secundario.
-- Baño principal, baño social.
-- Lavadero, balcón, estudio.
-- Relación entre área total y número de ocupantes.
+**Fuente canónica actual para AxonBIM:** CCRD Vol. V — [`ccrd-vol-v-diseno-arquitectonico.md`](../mived/ccrd-vol-v-diseno-arquitectonico.md).
 
-AxonBIM debe validar al exportar planos si todos los espacios cumplen R-016, y reportar déficits con ubicación específica.
+AxonBIM debe validar al exportar planos si todos los espacios cumplen el CCRD Vol. V (cuando §4 esté extraído), y reportar déficits con ubicación específica.
 
 ## 2. Constantes operativas
 

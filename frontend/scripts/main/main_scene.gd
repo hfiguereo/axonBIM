@@ -27,7 +27,9 @@ const VIEWPORT_ORTHO_CLEAR_BG: Color = Color(0.13, 0.14, 0.165, 1.0)
 const VIEWPORT_PERSP_AMBIENT_ENERGY: float = 0.48
 const VIEWPORT_ORTHO_AMBIENT_ENERGY: float = 0.40
 const UI_ACCENT_DANGER: Color = Color(0.93, 0.32, 0.26, 1.0)
-const USE_VECTOR_2D_FULLSCREEN_TAB: bool = false
+const RIBBON_ICON_SIZE: int = 28
+const RIBBON_TOOL_MIN_HEIGHT: float = 40.0
+const USE_VECTOR_2D_FULLSCREEN_TAB: bool = true
 ## Árbol de diagnóstico RPC (EventBus). Desactivado por defecto; activar solo en desarrollo.
 const EXPERIMENTAL_EVENTBUS_RPC_INSPECTOR: bool = false
 const VIEW2D_STATE_LOADING: String = "loading"
@@ -82,6 +84,8 @@ var _storey_tree_items: Dictionary = {}
 
 @onready var _ribbon_tabs: TabBar = $%RibbonTabs
 @onready var _ribbon_tools_inicio: Control = $%RibbonToolsInicio
+@onready var _ribbon_tools_insertar: Control = $%RibbonToolsInsertar
+@onready var _ribbon_tools_vista: Control = $%RibbonToolsVista
 @onready var _ribbon_tools_placeholder: Control = $%RibbonToolsPlaceholder
 @onready var _ribbon_tools_preferencias: Control = $%RibbonToolsPreferencias
 @onready var _pref_renderer_option: OptionButton = $%PrefRendererOption
@@ -98,6 +102,8 @@ var _storey_tree_items: Dictionary = {}
 @onready var _save_button: Button = $%SaveButton
 @onready var _export_2d_views_button: Button = $%Export2DViewsButton
 @onready var _export_wall_dxf_button: Button = $%ExportWallDxfButton
+@onready var _export_plan_pdf_button: Button = $%ExportPlanPdfButton
+@onready var _sheet_preview_button: Button = $%SheetPreviewButton
 @onready var _view2d_mode_button: Button = $%View2DModeButton
 @onready var _status_label: Label = $%StatusLabel
 @onready var _rtt_label: Label = $%RttLabel
@@ -305,6 +311,8 @@ func _ready() -> void:
 	_save_button.pressed.connect(_on_save_pressed)
 	_export_2d_views_button.pressed.connect(_on_export_2d_views_pressed)
 	_export_wall_dxf_button.pressed.connect(_on_export_wall_dxf_pressed)
+	_export_plan_pdf_button.pressed.connect(_on_export_plan_pdf_pressed)
+	_sheet_preview_button.toggled.connect(_on_sheet_preview_toggled)
 	_view2d_mode_button.pressed.connect(_on_view2d_mode_toggle_pressed)
 	_view_tabs_bar.tab_changed.connect(_on_view_tabs_changed)
 	_add_view2d_button.pressed.connect(_on_add_view2d_pressed)
@@ -408,11 +416,22 @@ func _refresh_workspace_hud() -> void:
 
 
 ## Con vista 2D vectorial a pantalla completa, el 3D no se redibuja cada fotograma (menos lag).
+func _vector2d_overlay_active() -> bool:
+	return (
+		USE_VECTOR_2D_FULLSCREEN_TAB
+		and _active_view_tab != 0
+		and _view2d_render_mode != VIEW2D_MODE_ORTHO
+		and not _floating_views.has(_active_view_tab)
+	)
+
+
 func _sync_main_subviewport_render_policy() -> void:
 	if _viewport_manager == null:
 		return
 	var occluded: bool = _floating_views.has(_active_view_tab)
-	_viewport_manager.update_main_canvas_render_policy(_active_view_tab, occluded)
+	_viewport_manager.update_main_canvas_render_policy(
+		_active_view_tab, occluded, _vector2d_overlay_active()
+	)
 
 
 func _schedule_vector2d_snapshot_refresh_after_wall(view2d_id: String) -> void:
@@ -430,6 +449,15 @@ func _on_vector2d_snapshot_debounce_timeout() -> void:
 	_render_view2d_for_id(id)
 
 
+func _refresh_vector2d_for_active_tab() -> void:
+	if not USE_VECTOR_2D_FULLSCREEN_TAB or _active_view_tab == 0:
+		return
+	var preset: String = _tab_to_preset(_active_view_tab)
+	var id: String = _find_view2d_id_by_preset(preset)
+	if id != "":
+		_render_view2d_for_id(id)
+
+
 func _on_view_tabs_changed(tab: int) -> void:
 	if _active_view_tab != tab:
 		_save_active_view_state(_active_view_tab)
@@ -438,7 +466,6 @@ func _on_view_tabs_changed(tab: int) -> void:
 	var modelado: bool = tab == 0
 	_sync_main_subviewport_render_policy()
 	_workspace_hud.visible = true
-	_view_2d_placeholder.visible = false
 	%NavGizmo.visible = modelado
 	var rig: OrbitRig = _camera_rig as OrbitRig
 	if rig == null:
@@ -449,9 +476,11 @@ func _on_view_tabs_changed(tab: int) -> void:
 	rig.set_orthographic_zoom_locked(false)
 	_apply_view_state_for_tab(tab)
 	if modelado:
+		_clear_sheet_preview_ui()
 		_log_label.text = "Vista activa: Modelado 3D (interactivo)."
 	else:
 		_log_label.text = "Vista activa: %s (modelo único en ortográfica)." % _view_tabs_bar.get_tab_title(tab)
+	_refresh_vector2d_for_active_tab()
 	_sync_mini_tabs_from_main()
 	_refresh_top_palette_controls()
 	_apply_visual_style(_visual_style_current)
@@ -1398,7 +1427,12 @@ func _refresh_main_viewport_docked_state() -> void:
 		%NavGizmo.visible = false
 		return
 	_sync_main_subviewport_render_policy()
-	_view_2d_placeholder.visible = false
+	var show_vector: bool = _vector2d_overlay_active()
+	_view_2d_placeholder.visible = show_vector
+	if show_vector:
+		_view_2d_placeholder_title.visible = false
+	else:
+		_view_2d_placeholder_title.visible = true
 	%NavGizmo.visible = _active_view_tab == 0
 
 
@@ -1451,6 +1485,7 @@ func _activate_legacy_ortho_view2d(preset: String, message: String) -> void:
 		_view_2d_preview.call("clear_snapshot")
 	rig.set_view_preset(preset)
 	_auto_frame_current_view2d()
+	_refresh_main_viewport_docked_state()
 	_log_label.text = message
 
 
@@ -1464,6 +1499,9 @@ func _on_view2d_mode_toggle_pressed() -> void:
 		_:
 			_view2d_render_mode = VIEW2D_MODE_AUTO
 	_update_view2d_mode_button_text()
+	if _view2d_render_mode == VIEW2D_MODE_ORTHO:
+		_clear_sheet_preview_ui()
+	_refresh_main_viewport_docked_state()
 	if _active_view_tab == 0:
 		return
 	var preset: String = _tab_to_preset(_active_view_tab)
@@ -1516,6 +1554,27 @@ func _is_valid_snapshot_uv(uv: Vector2) -> bool:
 	return not (is_inf(uv.x) or is_inf(uv.y) or is_nan(uv.x) or is_nan(uv.y))
 
 
+func _canvas_pointer_pos(viewport_container_pos: Vector2) -> Vector2:
+	"""Convierte coordenadas del ``ViewportContainer`` al lienzo 2D vectorial."""
+	if _view_2d_preview == null or _viewport_container == null:
+		return viewport_container_pos
+	var container_xform: Transform2D = _viewport_container.get_global_transform_with_canvas()
+	var canvas_xform: Transform2D = _view_2d_preview.get_global_transform_with_canvas()
+	return canvas_xform.affine_inverse() * container_xform * viewport_container_pos
+
+
+func _canvas_input_event(event: InputEvent) -> InputEvent:
+	if not (event is InputEventMouse):
+		return event
+	var dup: InputEventMouse = event.duplicate() as InputEventMouse
+	dup.position = _canvas_pointer_pos(event.position)
+	if event is InputEventMouseMotion:
+		(dup as InputEventMouseMotion).global_position = (
+			_view_2d_preview.get_global_transform_with_canvas() * dup.position
+		)
+	return dup
+
+
 func _find_view2d_id_by_preset(preset: String) -> String:
 	for id in _view2d_defs.keys():
 		var row: Dictionary = _view2d_defs[id] as Dictionary
@@ -1535,6 +1594,7 @@ func _set_view2d_status(id: String, status: String, message: String) -> void:
 		var label: String = str(row.get("label", item.get_text(0)))
 		item.set_text(0, "%s [%s]" % [label, status])
 	_view_2d_placeholder_hint.text = message
+	_view_2d_placeholder_hint.visible = status != VIEW2D_STATE_READY
 
 
 func _render_vector2d_snapshot_async(id: String) -> void:
@@ -1571,8 +1631,10 @@ func _render_vector2d_snapshot_async(id: String) -> void:
 		return
 	var res: Dictionary = resp["result"] as Dictionary
 	var lines: Array = res.get("lines_px", []) as Array
+	var opening_lines: Array = res.get("opening_lines_px", []) as Array
+	var opening_arcs: Array = res.get("opening_arcs_px", []) as Array
 	if _view_2d_preview.has_method("set_snapshot"):
-		_view_2d_preview.call("set_snapshot", lines)
+		_view_2d_preview.call("set_snapshot", lines, opening_lines, opening_arcs)
 	var bounds_uv: Array = res.get("world_bounds_uv", []) as Array
 	if _view_2d_preview.has_method("set_uv_mapping"):
 		_view_2d_preview.call(
@@ -1601,9 +1663,15 @@ func _render_vector2d_snapshot_async(id: String) -> void:
 	_set_view2d_status(
 		id,
 		VIEW2D_STATE_READY,
-		"Snapshot 2D listo (%d líneas) · escala aprox %.4f m/px"
-		% [int(res.get("line_count", 0)), scale_m_per_px],
+		"Snapshot 2D listo (%d líneas, %d trazos hueco, %d arcos) · escala aprox %.4f m/px"
+		% [
+			int(res.get("line_count", 0)),
+			int(res.get("opening_line_count", 0)),
+			int(res.get("opening_arc_count", 0)),
+			scale_m_per_px,
+		],
 	)
+	_refresh_main_viewport_docked_state()
 	_log_label.text = "Vista 2D vectorial lista: %s" % label
 
 
@@ -1633,13 +1701,25 @@ func _apply_ui_polish() -> void:
 		10
 	)
 	_apply_panel_style(
-		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado,
+		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo,
 		UI_PANEL,
 		UI_BORDER,
 		10
 	)
 	_apply_panel_style(
-		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo,
+		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado,
+		UI_PANEL,
+		UI_BORDER,
+		10
+	)
+	_apply_panel_style(
+		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega,
+		UI_PANEL,
+		UI_BORDER,
+		10
+	)
+	_apply_panel_style(
+		$UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelVista2D,
 		UI_PANEL,
 		UI_BORDER,
 		10
@@ -1666,14 +1746,24 @@ func _apply_ui_polish() -> void:
 	)
 	_apply_viewport_shell_no_inset_no_border()
 	_apply_workspace_split_separator_cloak()
-	_apply_button_style(_ping_button, UI_ACCENT_BLUE)
-	_apply_button_style(_wall_button, UI_ACCENT_BLUE)
-	_apply_button_style(_push_pull_button, UI_ACCENT_AMBER)
-	_apply_button_style(_open_ifc_button, UI_ACCENT_BLUE)
-	_apply_button_style(_save_button, UI_ACCENT_BLUE)
-	_apply_button_style(_export_2d_views_button, UI_ACCENT_BLUE)
-	_apply_button_style(_export_wall_dxf_button, UI_ACCENT_BLUE)
-	_apply_button_style(_view2d_mode_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_ping_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_wall_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_push_pull_button, UI_ACCENT_AMBER)
+	_apply_ribbon_tool_button(_open_ifc_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_save_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_export_2d_views_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_export_wall_dxf_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_export_plan_pdf_button, UI_ACCENT_BLUE)
+	_apply_ribbon_tool_button(_sheet_preview_button, UI_ACCENT_AMBER)
+	_apply_ribbon_tool_button(_view2d_mode_button, UI_ACCENT_BLUE)
+	_open_ifc_button.tooltip_text = "Abrir archivo IFC desde disco (reemplaza la sesión activa)."
+	_save_button.tooltip_text = "Guardar la sesión IFC actual en disco."
+	_export_2d_views_button.tooltip_text = "Exportar planta y elevaciones N/S/E/O como PNG."
+	_export_wall_dxf_button.tooltip_text = "Exportar huella de muros en planta a DXF (metros, capa WALLS)."
+	_export_plan_pdf_button.tooltip_text = "Exportar plano PDF A3 con cajetín MIVED y geometría analítica."
+	_sheet_preview_button.tooltip_text = "Superponer marco y cajetín A3 en la vista 2D vectorial activa."
+	_wall_button.tooltip_text = "Trazar muros en planta (3D o vista 2D vectorial)."
+	_push_pull_button.tooltip_text = "Extruir o ahuecar una cara seleccionada."
 	_apply_button_style(_pref_save_renderer_button, UI_ACCENT_BLUE)
 	_apply_button_style(_pref_write_env_button, UI_ACCENT_BLUE)
 	_apply_button_style(_add_view2d_button, UI_ACCENT_BLUE)
@@ -1796,6 +1886,13 @@ func _apply_button_style(button: Button, accent: Color) -> void:
 	button.add_theme_color_override("icon_hover_color", accent)
 	button.add_theme_color_override("icon_pressed_color", accent)
 	button.add_theme_constant_override("h_separation", 8)
+
+
+func _apply_ribbon_tool_button(button: Button, accent: Color) -> void:
+	_apply_button_style(button, accent)
+	button.add_theme_constant_override("icon_max_width", RIBBON_ICON_SIZE)
+	button.add_theme_constant_override("icon_max_height", RIBBON_ICON_SIZE)
+	button.custom_minimum_size.y = RIBBON_TOOL_MIN_HEIGHT
 
 
 func _apply_spinbox_style(spinbox: SpinBox) -> void:
@@ -2083,8 +2180,10 @@ func _on_push_pull_completed(success: bool, message: String) -> void:
 
 func _on_ribbon_tab_changed(tab: int) -> void:
 	_ribbon_tools_inicio.visible = tab == 0
+	_ribbon_tools_insertar.visible = tab == 1
+	_ribbon_tools_vista.visible = tab == 2
 	_ribbon_tools_preferencias.visible = tab == 3
-	_ribbon_tools_placeholder.visible = tab != 0 and tab != 3
+	_ribbon_tools_placeholder.visible = false
 
 
 ## Ruta absoluta de la raíz del repositorio (carpeta padre de ``frontend/``) según ``res://``.
@@ -2262,7 +2361,7 @@ func _refresh_ribbon_compact_mode() -> void:
 		return
 	# Mantener cinta siempre visible (preferencia de workspace tipo Revit).
 	_ribbon_body.visible = true
-	_ribbon.custom_minimum_size = Vector2(0.0, 118.0)
+	_ribbon.custom_minimum_size = Vector2(0.0, 148.0)
 
 
 func _build_project_tree() -> void:
@@ -3223,6 +3322,109 @@ func _export_wall_dxf_to_path(path: String, dialog: FileDialog) -> void:
 	_log_label.text = "DXF exportado: %s (%d segmentos)" % [str(r.get("path", path)), int(r.get("segment_count", 0))]
 
 
+func _on_export_plan_pdf_pressed() -> void:
+	var dialog: FileDialog = FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.title = "Exportar plano PDF MIVED (planta A3, cajetín)"
+	dialog.filters = PackedStringArray(["*.pdf ; Portable Document Format"])
+	dialog.file_selected.connect(_export_plan_pdf_to_path.bind(dialog))
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(720, 420))
+
+
+func _export_plan_pdf_to_path(path: String, dialog: FileDialog) -> void:
+	dialog.queue_free()
+	if not path.to_lower().ends_with(".pdf"):
+		_log_label.text = "Export PDF: la ruta debe terminar en .pdf"
+		return
+	var defaults_resp: Dictionary = await RpcClient.call_rpc("draw.get_sheet_defaults", {}, 30000)
+	if not is_inside_tree():
+		return
+	if not bool(defaults_resp.get("ok", false)):
+		_log_label.text = "Export PDF: no se pudo obtener plantilla de hoja: %s" % str(
+			defaults_resp.get("error", {})
+		)
+		return
+	var sheet: Dictionary = defaults_resp["result"] as Dictionary
+	var dt: Dictionary = Time.get_datetime_dict_from_system()
+	sheet["date_iso"] = "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
+	var validate_resp: Dictionary = await RpcClient.call_rpc("draw.validate_sheet", sheet, 30000)
+	if not is_inside_tree():
+		return
+	if not bool(validate_resp.get("ok", false)):
+		_log_label.text = "Export PDF: hoja inválida: %s" % str(validate_resp.get("error", {}))
+		return
+	var validation: Dictionary = validate_resp["result"] as Dictionary
+	if not bool(validation.get("ok", false)):
+		var issues: Array = validation.get("issues", []) as Array
+		var msgs: PackedStringArray = PackedStringArray()
+		for issue in issues:
+			if issue is Dictionary and str(issue.get("severity", "error")) == "error":
+				msgs.append(str(issue.get("message", "")))
+		_log_label.text = "Export PDF: validación falló — %s" % ", ".join(msgs)
+		return
+	var export_resp: Dictionary = await RpcClient.call_rpc(
+		"draw.export_plan",
+		{
+			"format": "pdf",
+			"out_path": path,
+			"norma": "MIVED",
+			"view": "top",
+			"sheet": sheet,
+		},
+		120000,
+	)
+	if not is_inside_tree():
+		return
+	if not bool(export_resp.get("ok", false)):
+		_log_label.text = "Export PDF falló: %s" % str(export_resp.get("error", {}))
+		return
+	var r: Dictionary = export_resp["result"] as Dictionary
+	_log_label.text = "PDF exportado: %s (%d segmentos, escala 1:%d)" % [
+		str(r.get("path", path)),
+		int(r.get("segment_count", 0)),
+		int(sheet.get("scale_denominator", 100)),
+	]
+
+
+func _on_sheet_preview_toggled(enabled: bool) -> void:
+	if not enabled:
+		_apply_sheet_preview_overlay({}, false)
+		_log_label.text = "Vista previa de hoja desactivada."
+		return
+	if _active_view_tab == 0 or _view2d_render_mode == VIEW2D_MODE_ORTHO:
+		_sheet_preview_button.button_pressed = false
+		_log_label.text = "Vista previa hoja: abre una vista 2D vectorial (pestaña Planta)."
+		return
+	var defaults_resp: Dictionary = await RpcClient.call_rpc("draw.get_sheet_defaults", {}, 30000)
+	if not is_inside_tree():
+		return
+	if not bool(defaults_resp.get("ok", false)):
+		_sheet_preview_button.button_pressed = false
+		_log_label.text = "Vista previa hoja: %s" % str(defaults_resp.get("error", {}))
+		return
+	var sheet: Dictionary = defaults_resp["result"] as Dictionary
+	var dt: Dictionary = Time.get_datetime_dict_from_system()
+	sheet["date_iso"] = "%04d-%02d-%02d" % [int(dt["year"]), int(dt["month"]), int(dt["day"])]
+	_apply_sheet_preview_overlay(sheet, true)
+	_log_label.text = "Vista previa hoja A3 (escala 1:%d). Desactiva el botón para ocultar." % int(
+		sheet.get("scale_denominator", 100)
+	)
+
+
+func _apply_sheet_preview_overlay(sheet: Dictionary, enabled: bool) -> void:
+	if _view_2d_preview.has_method("set_sheet_overlay"):
+		_view_2d_preview.call("set_sheet_overlay", sheet, enabled)
+
+
+func _clear_sheet_preview_ui() -> void:
+	if _sheet_preview_button.button_pressed:
+		_sheet_preview_button.button_pressed = false
+	_apply_sheet_preview_overlay({}, false)
+
+
 func _export_2d_views_to_dir(dir_path: String, dialog: FileDialog) -> void:
 	dialog.queue_free()
 	if USE_VECTOR_2D_FULLSCREEN_TAB:
@@ -3338,12 +3540,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_viewport_container_gui_input(event: InputEvent) -> void:
-	var in_vector2d_canvas: bool = USE_VECTOR_2D_FULLSCREEN_TAB and _active_view_tab != 0 and _view2d_render_mode != VIEW2D_MODE_ORTHO
+	var in_vector2d_canvas: bool = _vector2d_overlay_active()
+	if in_vector2d_canvas and event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if (
+			mb.pressed
+			and (
+				mb.button_index == MOUSE_BUTTON_WHEEL_UP
+				or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN
+			)
+		):
+			if _view_2d_preview.has_method("handle_input"):
+				var canvas_event: InputEvent = _canvas_input_event(event)
+				_view_2d_preview.call("handle_input", canvas_event)
+			_viewport_container.get_viewport().set_input_as_handled()
+			return
 	if in_vector2d_canvas and _view_2d_preview.has_method("handle_input"):
-		var consumed_2d: bool = bool(_view_2d_preview.call("handle_input", event))
+		var canvas_event: InputEvent = _canvas_input_event(event)
+		var consumed_2d: bool = bool(_view_2d_preview.call("handle_input", canvas_event))
 		if consumed_2d:
 			_viewport_container.get_viewport().set_input_as_handled()
-			_refresh_workspace_hud()
 			return
 	# En vista 2D vectorial + trazo de muro activo no se permite navegar la camara 3D.
 	if not (in_vector2d_canvas and _wall_tool.is_active()) and (_camera_rig as OrbitRig).handle_viewport_gui_input(event):
@@ -3353,7 +3569,9 @@ func _on_viewport_container_gui_input(event: InputEvent) -> void:
 		var mm: InputEventMouseMotion = event
 		if _wall_tool.is_active():
 			if in_vector2d_canvas and _view_2d_preview.has_method("to_projected_world_uv"):
-				var uv_mm: Vector2 = _view_2d_preview.call("to_projected_world_uv", mm.position)
+				var uv_mm: Vector2 = _view_2d_preview.call(
+					"to_projected_world_uv", _canvas_pointer_pos(mm.position)
+				)
 				if _is_valid_snapshot_uv(uv_mm):
 					_has_last_valid_snapshot_uv = true
 					_last_valid_snapshot_uv = uv_mm
@@ -3368,13 +3586,15 @@ func _on_viewport_container_gui_input(event: InputEvent) -> void:
 						return
 					var pos_fallback_m: Vector2 = _subviewport.get_mouse_position()
 					if in_vector2d_canvas and _view_2d_preview.has_method("to_snapshot_space"):
-						pos_fallback_m = _view_2d_preview.call("to_snapshot_space", mm.position)
+						pos_fallback_m = _view_2d_preview.call(
+							"to_snapshot_space", _canvas_pointer_pos(mm.position)
+						)
 					_wall_tool.handle_viewport_motion(pos_fallback_m)
 					return
 			else:
 				var pos_m: Vector2 = _subviewport.get_mouse_position()
 				if in_vector2d_canvas and _view_2d_preview.has_method("to_snapshot_space"):
-					pos_m = _view_2d_preview.call("to_snapshot_space", mm.position)
+					pos_m = _view_2d_preview.call("to_snapshot_space", _canvas_pointer_pos(mm.position))
 				_wall_tool.handle_viewport_motion(pos_m)
 		if _push_pull_tool.is_active() and _push_pull_tool.is_selecting_face():
 			_project_view.update_face_hover_at_screen(_camera, _subviewport.get_mouse_position())
@@ -3382,7 +3602,9 @@ func _on_viewport_container_gui_input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			if in_vector2d_canvas and _wall_tool.is_active() and _view_2d_preview.has_method("to_projected_world_uv"):
-				var uv_cl: Vector2 = _view_2d_preview.call("to_projected_world_uv", mb.position)
+				var uv_cl: Vector2 = _view_2d_preview.call(
+					"to_projected_world_uv", _canvas_pointer_pos(mb.position)
+				)
 				if _is_valid_snapshot_uv(uv_cl):
 					_has_last_valid_snapshot_uv = true
 					_last_valid_snapshot_uv = uv_cl
@@ -3396,13 +3618,15 @@ func _on_viewport_container_gui_input(event: InputEvent) -> void:
 						return
 					var pos_fallback: Vector2 = _subviewport.get_mouse_position()
 					if in_vector2d_canvas and _view_2d_preview.has_method("to_snapshot_space"):
-						pos_fallback = _view_2d_preview.call("to_snapshot_space", mb.position)
+						pos_fallback = _view_2d_preview.call(
+							"to_snapshot_space", _canvas_pointer_pos(mb.position)
+						)
 					_wall_tool.handle_viewport_click(pos_fallback)
 				_viewport_container.get_viewport().set_input_as_handled()
 				return
 			var pos: Vector2 = _subviewport.get_mouse_position()
 			if in_vector2d_canvas and _view_2d_preview.has_method("to_snapshot_space"):
-				pos = _view_2d_preview.call("to_snapshot_space", mb.position)
+				pos = _view_2d_preview.call("to_snapshot_space", _canvas_pointer_pos(mb.position))
 			if _wall_tool.is_active():
 				_wall_tool.handle_viewport_click(pos)
 			elif _push_pull_tool.is_active():

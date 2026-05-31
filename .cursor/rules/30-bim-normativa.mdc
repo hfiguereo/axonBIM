@@ -23,6 +23,11 @@ En conflicto directo CCRD↔MOPC: **prevalece el CCRD**. Documentar el conflicto
 ### MIVED (Código de Construcción RD)
 - [`docs/normativa/mived/ccrd-vol-i.md`](../../docs/normativa/mived/ccrd-vol-i.md) — Generales, cargas sísmicas, planos, licencia, suelos, hormigón.
 - [`docs/normativa/mived/ccrd-vol-ii.md`](../../docs/normativa/mived/ccrd-vol-ii.md) — MHADL, aluminio, mampostería, acero, madera, vidrios.
+- [`docs/normativa/mived/ccrd-vol-v-diseno-arquitectonico.md`](../../docs/normativa/mived/ccrd-vol-v-diseno-arquitectonico.md) — 🔴 Espacios mínimos vivienda (Fase 3).
+- [`docs/normativa/mived/ccrd-vol-ii-instalaciones-hidrosanitarias.md`](../../docs/normativa/mived/ccrd-vol-ii-instalaciones-hidrosanitarias.md) — Planos y dotaciones hidrosanitarias.
+- [`docs/normativa/mived/ccrd-vol-iii-instalaciones-electricas.md`](../../docs/normativa/mived/ccrd-vol-iii-instalaciones-electricas.md) — Eléctricas (post-v1.0).
+- [`docs/normativa/mived/ccrd-vol-iv-instalaciones-mecanicas.md`](../../docs/normativa/mived/ccrd-vol-iv-instalaciones-mecanicas.md) — Mecánicas (post-v1.0).
+- Índice completo: [`docs/normativa/mived/README.md`](../../docs/normativa/mived/README.md).
 
 ### MOPC (23 reglamentos descargados)
 Bloqueantes para Fase 3 (planos) y Fase 4 (licencia):
@@ -117,7 +122,7 @@ Si cualquier constante figura como pendiente, lanza error `MIVED_SPEC_MISSING` (
 
 ### Al validar un proyecto
 Activa cascada de validadores según el tipo:
-- Vivienda → R-016 (espacios), R-007 (accesibilidad básica), R-031 (si ≥3 niveles), R-032.
+- Vivienda → **CCRD Vol. V** (espacios mínimos; pendiente §4), R-007 (accesibilidad básica), R-031 (si ≥3 niveles), R-032.
 - Edificio público → todos los anteriores + R-007 ampliado + R-032 estricto.
 - Escuela → R-023 + comunes.
 

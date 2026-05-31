@@ -13,12 +13,12 @@ Hasta que el extracto operativo CCRD §3.7.3 defina nombres obligatorios, el pro
 
 | Capa | Uso previsto | Color (ACI) |
 |------|----------------|------------|
-| `WALLS` | Huella de muros (eje / convención del exportador analítico) | 7 |
+| `WALLS` | Contorno de muro en planta (doble línea ±grosor/2; SH-F3-03) | 7 |
 | `AXON_AXES` | Ejes, rejillas, referencias | 1 |
 | `AXON_DIM` | Cotas y auxiliares de medida | 3 |
 | `AXON_TEXT` | Texto y rotulación | 7 |
 | `AXON_HATCH` | Sombras y recintos | 8 |
-| `AXON_OPENINGS` | Huella simbólica de huecos (futuro) | 4 |
+| `AXON_OPENINGS` | Huella simbólica de huecos (planta; tramo en cara exterior +n) | 4 |
 
 ## Normativa CCRD
 

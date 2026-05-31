@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main_scene.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/viewport_3d/project_view.gd" id="2"]
@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/actions/action_view2d_mode.svg" id="16"]
 [ext_resource type="Texture2D" path="res://assets/icons/actions/action_settings.svg" id="17"]
 [ext_resource type="Texture2D" path="res://assets/icons/actions/action_storey_add.svg" id="18"]
+[ext_resource type="Texture2D" path="res://assets/icons/actions/action_export_pdf.svg" id="19"]
 
 [sub_resource type="Sky" id="Sky_3d"]
 sky_material = null
@@ -54,7 +55,7 @@ theme = ExtResource("12")
 theme_override_constants/separation = 0
 
 [node name="Ribbon" type="VBoxContainer" parent="UI/Root"]
-custom_minimum_size = Vector2(0, 118)
+custom_minimum_size = Vector2(0, 148)
 theme_override_constants/separation = 2
 
 [node name="TitleBar" type="HBoxContainer" parent="UI/Root/Ribbon"]
@@ -123,79 +124,156 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 11
 text = "RTT: -"
 
-[node name="PanelModelado" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio"]
+[node name="PanelArchivo" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio"]
 layout_mode = 2
 
-[node name="VBoxModelado" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado"]
+[node name="VBoxArchivo" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
-[node name="LblModelado" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado/VBoxModelado"]
+[node name="LblArchivo" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "Archivo IFC"
+
+[node name="HBoxArchivo" type="HBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OpenIfcButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo/HBoxArchivo"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Abrir IFC"
+icon = ExtResource("13")
+
+[node name="SaveButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo/HBoxArchivo"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Guardar"
+icon = ExtResource("6")
+
+[node name="RibbonToolsInsertar" type="HBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="PanelModelado" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar"]
+layout_mode = 2
+
+[node name="VBoxModelado" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LblModelado" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado/VBoxModelado"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.58, 0.62, 1)
 theme_override_font_sizes/font_size = 11
 text = "Modelado"
 
-[node name="WallDraftHint" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado/VBoxModelado"]
+[node name="WallDraftHint" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado/VBoxModelado"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.65, 0.78, 0.92, 1)
 text = ""
 autowrap_mode = 2
+custom_minimum_size = Vector2(280, 0)
 
-[node name="CreateWallButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado/VBoxModelado"]
+[node name="HBoxModeladoTools" type="HBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado/VBoxModelado"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CreateWallButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado/VBoxModelado/HBoxModeladoTools"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Crear muro"
 icon = ExtResource("4")
 
-[node name="PushPullButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelModelado/VBoxModelado"]
+[node name="PushPullButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInsertar/PanelModelado/VBoxModelado/HBoxModeladoTools"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Push / Pull"
 icon = ExtResource("5")
 
-[node name="PanelArchivo" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio"]
+[node name="RibbonToolsVista" type="HBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="PanelEntrega" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista"]
 layout_mode = 2
 
-[node name="VBoxArchivo" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo"]
+[node name="VBoxEntrega" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 6
 
-[node name="LblArchivo" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+[node name="LblEntrega" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.58, 0.62, 1)
 theme_override_font_sizes/font_size = 11
-text = "Proyecto"
+text = "Entrega 2D"
 
-[node name="OpenIfcButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+[node name="GridEntrega" type="GridContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="Export2DViewsButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega/GridEntrega"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Abrir IFC..."
-icon = ExtResource("13")
-
-[node name="SaveButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Guardar IFC..."
-icon = ExtResource("6")
-
-[node name="Export2DViewsButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Generar vistas 2D..."
+size_flags_horizontal = 3
+text = "Vistas PNG"
 icon = ExtResource("14")
 
-[node name="ExportWallDxfButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+[node name="ExportWallDxfButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega/GridEntrega"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Exportar muros DXF (planta)..."
+size_flags_horizontal = 3
+text = "DXF planta"
 icon = ExtResource("15")
 
-[node name="View2DModeButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsInicio/PanelArchivo/VBoxArchivo"]
+[node name="ExportPlanPdfButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega/GridEntrega"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+text = "PDF MIVED"
+icon = ExtResource("19")
+
+[node name="SheetPreviewButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelEntrega/VBoxEntrega/GridEntrega"]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+size_flags_horizontal = 3
+text = "Preview hoja"
+icon = ExtResource("14")
+
+[node name="PanelVista2D" type="PanelContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista"]
+layout_mode = 2
+
+[node name="VBoxVista2D" type="VBoxContainer" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelVista2D"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LblVista2D" type="Label" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelVista2D/VBoxVista2D"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.58, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "Vista 2D"
+
+[node name="View2DModeButton" type="Button" parent="UI/Root/Ribbon/RibbonBody/RibbonStack/RibbonToolsVista/PanelVista2D/VBoxVista2D"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 text = "Modo 2D: Auto (vectorial->orto)"
 icon = ExtResource("16")
 

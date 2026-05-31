@@ -25,14 +25,18 @@ func set_debug_draw(mode: int) -> void:
 		_subviewport.debug_draw = mode
 
 
-func update_main_canvas_render_policy(active_view_tab: int, main_canvas_occluded_by_float: bool) -> void:
+func update_main_canvas_render_policy(
+	active_view_tab: int,
+	main_canvas_occluded_by_float: bool,
+	vector2d_overlay_covers: bool = false,
+) -> void:
 	if _subviewport == null:
 		return
 	if main_canvas_occluded_by_float:
 		_subviewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	var modelado: bool = active_view_tab == 0
-	var vector2d_covers: bool = _pause_3d_when_vector2d_tab and not modelado
+	var vector2d_covers: bool = _pause_3d_when_vector2d_tab and vector2d_overlay_covers and not modelado
 	if vector2d_covers:
 		_subviewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	else:

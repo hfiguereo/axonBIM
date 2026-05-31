@@ -31,7 +31,7 @@ async def test_draw_ortho_snapshot_returns_lines_for_top_view() -> None:
     out = await draw_handlers.ortho_snapshot({"view": "top", "width_px": 900, "height_px": 600})
     assert "projection_engine" not in out
     assert out["view"] == "top"
-    assert out["line_count"] > 0
+    assert out["line_count"] == 4
     assert out["width_px"] == 900
     assert out["height_px"] == 600
     assert len(out["world_bounds_uv"]) == 4
@@ -126,8 +126,11 @@ async def test_draw_ortho_snapshot_top_view_range_can_hide_geometry() -> None:
 async def test_register_draw_handlers_exposes_ortho_snapshot() -> None:
     disp = Dispatcher()
     draw_handlers.register(disp)
-    assert "draw.ortho_snapshot" in disp.registered_methods()
-    assert "draw.export_dxf_walls" in disp.registered_methods()
+    methods = disp.registered_methods()
+    assert "draw.ortho_snapshot" in methods
+    assert "draw.export_dxf_walls" in methods
+    assert "draw.get_sheet_defaults" in methods
+    assert "draw.validate_sheet" in methods
 
 
 async def test_draw_export_dxf_walls_writes_file(tmp_path) -> None:
@@ -141,12 +144,92 @@ async def test_draw_export_dxf_walls_writes_file(tmp_path) -> None:
     )
     out_path = tmp_path / "walls_top.dxf"
     out = await draw_handlers.export_dxf_walls({"out_path": str(out_path), "view": "top"})
-    assert out["segment_count"] > 0
+    assert out["segment_count"] == 4
+    assert out["opening_segment_count"] == 0
     assert out_path.is_file()
     assert out_path.stat().st_size > 32
     doc = ezdxf.readfile(str(out_path))
     for layer_name in arch_layer_names():
         assert layer_name in doc.layers
+
+
+async def test_draw_ortho_snapshot_includes_opening_footprint_in_top_view() -> None:
+    wall = await ifc_handlers.create_wall(
+        {
+            "p1": {"x": 0.0, "y": 0.0},
+            "p2": {"x": 5.0, "y": 0.0},
+            "height": 3.0,
+            "thickness": 0.2,
+        }
+    )
+    await ifc_handlers.create_wall_opening(
+        {
+            "wall_guid": str(wall["guid"]),
+            "along_start_m": 1.0,
+            "width_m": 1.0,
+            "sill_height_m": 0.5,
+            "height_m": 2.0,
+        }
+    )
+    out = await draw_handlers.ortho_snapshot({"view": "top", "width_px": 900, "height_px": 600})
+    assert out["opening_line_count"] == 3
+    assert out["opening_arc_count"] == 0
+    assert len(out["opening_lines_px"]) == 3
+
+
+async def test_draw_ortho_snapshot_door_opening_includes_swing_arc() -> None:
+    wall = await ifc_handlers.create_wall(
+        {
+            "p1": {"x": 0.0, "y": 0.0},
+            "p2": {"x": 5.0, "y": 0.0},
+            "height": 3.0,
+            "thickness": 0.2,
+        }
+    )
+    await ifc_handlers.create_wall_opening(
+        {
+            "wall_guid": str(wall["guid"]),
+            "along_start_m": 1.0,
+            "width_m": 0.9,
+            "sill_height_m": 0.05,
+            "height_m": 2.0,
+        }
+    )
+    out = await draw_handlers.ortho_snapshot({"view": "top", "width_px": 900, "height_px": 600})
+    assert out["opening_arc_count"] == 1
+    arc = out["opening_arcs_px"][0]
+    assert len(arc) == 5
+    assert float(arc[2]) > 0.0
+
+
+async def test_draw_export_dxf_walls_writes_openings_on_layer(tmp_path) -> None:
+    wall = await ifc_handlers.create_wall(
+        {
+            "p1": {"x": 0.0, "y": 0.0},
+            "p2": {"x": 4.0, "y": 0.0},
+            "height": 3.0,
+            "thickness": 0.2,
+        }
+    )
+    await ifc_handlers.create_wall_opening(
+        {
+            "wall_guid": str(wall["guid"]),
+            "along_start_m": 0.5,
+            "width_m": 0.9,
+            "sill_height_m": 0.05,
+            "height_m": 2.0,
+        }
+    )
+    out_path = tmp_path / "walls_openings_top.dxf"
+    out = await draw_handlers.export_dxf_walls({"out_path": str(out_path), "view": "top"})
+    assert out["opening_segment_count"] == 3
+    assert out["opening_arc_count"] == 1
+    doc = ezdxf.readfile(str(out_path))
+    msp = doc.modelspace()
+    opening_lines = [e for e in msp if e.dxftype() == "LINE" and e.dxf.layer == "AXON_OPENINGS"]
+    opening_arcs = [e for e in msp if e.dxftype() == "ARC" and e.dxf.layer == "AXON_OPENINGS"]
+    assert len(opening_lines) == 3
+    assert len(opening_arcs) == 1
 
 
 async def test_draw_ortho_snapshot_south_mirrors_u_bounds_vs_north() -> None:

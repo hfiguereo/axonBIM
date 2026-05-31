@@ -8,7 +8,19 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from axonbim.drawing.delivery_sheet import (
+    DeliverySheetSpec,
+    SheetValidationResult,
+    validate_sheet_spec,
+)
 from axonbim.drawing.dxf_walls import write_wall_projection_dxf
+from axonbim.drawing.opening_footprint import (
+    OpeningArcWorld,
+    opening_fit_helper_segments,
+    opening_plan_symbols_world,
+)
+from axonbim.drawing.pdf_sheet import write_delivery_sheet_pdf
+from axonbim.drawing.wall_plan import wall_plan_segments_world
 from axonbim.geometry import topo_registry
 from axonbim.geometry.meshing import Mesh, wall_mesh_for_spec
 from axonbim.geometry.wall_spec import WallSpec
@@ -46,6 +58,40 @@ class ExportDxfWallsParams(BaseModel):
     out_path: str = Field(min_length=1, max_length=8192)
     view: Literal["top", "front", "right"] = "top"
     view_range: dict[str, float] | None = None
+
+
+class GetSheetDefaultsParams(BaseModel):
+    """Parámetros de ``draw.get_sheet_defaults``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    paper: Literal["A4", "A3", "A1", "A0"] = "A3"
+    orientation: Literal["portrait", "landscape"] = "landscape"
+    scale_denominator: int = Field(default=100, ge=1, le=10_000)
+    project_name: str = Field(default="Proyecto sin título", min_length=1, max_length=256)
+    sheet_title: str = Field(default="Planta arquitectónica", min_length=1, max_length=256)
+    sheet_id: str = Field(default="sheet_planta_01", min_length=1, max_length=128)
+
+
+class ExportPlanParams(BaseModel):
+    """Parámetros de ``draw.export_plan`` (entrega MIVED MVP)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    level: str = Field(default="", max_length=128)
+    format: Literal["dxf", "pdf"]
+    out_path: str = Field(min_length=1, max_length=8192)
+    norma: Literal["MIVED"] = "MIVED"
+    view: Literal["top", "front", "right"] = "top"
+    view_range: dict[str, float] | None = None
+    sheet: dict[str, Any] | None = None
+
+
+def _ifc_project_name(session: Any) -> str:
+    name = getattr(session.project, "Name", None)
+    if name is not None and str(name).strip():
+        return str(name).strip()
+    return "Proyecto sin título"
 
 
 def _normalized_view_range(view: str, raw: dict[str, float] | None) -> dict[str, float]:
@@ -158,7 +204,11 @@ def _build_lines_world(
     specs: dict[str, WallSpec],
     view_range: dict[str, float],
 ) -> list[tuple[float, float, float, float]]:
-    """Segmentos UV en metros desde la malla analítica de caja (alineada con Godot)."""
+    """Segmentos UV en metros: huella analítica en planta o aristas de malla en alzado."""
+    if view == "top":
+        plan_lines = wall_plan_segments_world(view, specs, view_range)
+        if plan_lines:
+            return plan_lines
     lines: list[tuple[float, float, float, float]] = []
     seen: set[tuple[int, int, int, int]] = set()
     for guid, spec in specs.items():
@@ -170,15 +220,21 @@ def _build_lines_world(
     return lines
 
 
-def _fit_to_pixels(
+def _pixel_mapping_from_world_lines(
     lines_world: list[tuple[float, float, float, float]],
     *,
     width_px: int,
     height_px: int,
     margin_px: int,
-) -> tuple[list[list[float]], list[float], float]:
+) -> tuple[float, float, float, float, float, float, list[float]]:
+    """Calcula escala y offsets para proyectar segmentos UV mundo a píxeles.
+
+    Returns:
+        ``min_u``, ``min_v``, ``scale_px_per_m``, ``off_x``, ``off_y``, ``m_per_px``,
+        ``world_bounds_uv`` ``[min_u, min_v, max_u, max_v]``.
+    """
     if not lines_world:
-        return ([], [0.0, 0.0, 1.0, 1.0], 1.0)
+        return (0.0, 0.0, 1.0, float(margin_px), float(margin_px), 1.0, [0.0, 0.0, 1.0, 1.0])
     us = [x for line in lines_world for x in (line[0], line[2])]
     vs = [y for line in lines_world for y in (line[1], line[3])]
     min_u = min(us)
@@ -194,7 +250,22 @@ def _fit_to_pixels(
         scale_px_per_m = 1.0
     off_x = margin_px + (inner_w - span_u * scale_px_per_m) * 0.5
     off_y = margin_px + (inner_h - span_v * scale_px_per_m) * 0.5
+    m_per_px = 1.0 / max(scale_px_per_m, _WORLD_EPS)
+    bounds = [min_u, min_v, max_u, max_v]
+    return (min_u, min_v, scale_px_per_m, off_x, off_y, m_per_px, bounds)
 
+
+def _world_segments_to_px(
+    lines_world: list[tuple[float, float, float, float]],
+    *,
+    min_u: float,
+    min_v: float,
+    scale_px_per_m: float,
+    off_x: float,
+    off_y: float,
+    height_px: int,
+) -> list[list[float]]:
+    """Aplica el mapeo de ``_pixel_mapping_from_world_lines`` a segmentos UV."""
     lines_px: list[list[float]] = []
     for u1, v1, u2, v2 in lines_world:
         x1 = off_x + (u1 - min_u) * scale_px_per_m
@@ -202,8 +273,52 @@ def _fit_to_pixels(
         x2 = off_x + (u2 - min_u) * scale_px_per_m
         y2 = height_px - (off_y + (v2 - min_v) * scale_px_per_m)
         lines_px.append([x1, y1, x2, y2])
-    m_per_px = 1.0 / max(scale_px_per_m, _WORLD_EPS)
-    return (lines_px, [min_u, min_v, max_u, max_v], m_per_px)
+    return lines_px
+
+
+def _world_arcs_to_px(
+    arcs_world: list[OpeningArcWorld],
+    *,
+    min_u: float,
+    min_v: float,
+    scale_px_per_m: float,
+    off_x: float,
+    off_y: float,
+    height_px: int,
+) -> list[list[float]]:
+    """Convierte arcos UV mundo a píxeles ``[cx, cy, radius_px, start_rad, end_rad]``."""
+    arcs_px: list[list[float]] = []
+    for arc in arcs_world:
+        cx = off_x + (arc.cx - min_u) * scale_px_per_m
+        cy = height_px - (off_y + (arc.cy - min_v) * scale_px_per_m)
+        radius_px = arc.radius_m * scale_px_per_m
+        arcs_px.append([cx, cy, radius_px, arc.start_rad, arc.end_rad])
+    return arcs_px
+
+
+def _fit_to_pixels(
+    lines_world: list[tuple[float, float, float, float]],
+    *,
+    width_px: int,
+    height_px: int,
+    margin_px: int,
+) -> tuple[list[list[float]], list[float], float]:
+    min_u, min_v, scale, off_x, off_y, m_per_px, bounds = _pixel_mapping_from_world_lines(
+        lines_world,
+        width_px=width_px,
+        height_px=height_px,
+        margin_px=margin_px,
+    )
+    lines_px = _world_segments_to_px(
+        lines_world,
+        min_u=min_u,
+        min_v=min_v,
+        scale_px_per_m=scale,
+        off_x=off_x,
+        off_y=off_y,
+        height_px=height_px,
+    )
+    return (lines_px, bounds, m_per_px)
 
 
 def _workspace_uv_bounds(
@@ -259,6 +374,10 @@ async def ortho_snapshot(params: dict[str, Any]) -> dict[str, Any]:
     specs = topo_registry.all_wall_specs()
     view_range = _normalized_view_range(args.view, args.view_range)
     session = get_session()
+    opening_lines_px: list[list[float]] = []
+    opening_arcs_px: list[list[float]] = []
+    opening_line_count = 0
+    opening_arc_count = 0
     if not specs:
         min_u, min_v, max_u, max_v = _workspace_uv_bounds(
             args.view, view_range, session.workspace_xy
@@ -273,13 +392,52 @@ async def ortho_snapshot(params: dict[str, Any]) -> dict[str, Any]:
             margin_px=args.margin_px,
         )
     else:
-        lines_world = _build_lines_world(args.view, specs, view_range)
-        lines_px, bounds_world, m_per_px = _fit_to_pixels(
-            lines_world,
-            width_px=args.width_px,
-            height_px=args.height_px,
-            margin_px=args.margin_px,
+        wall_lines_world = _build_lines_world(args.view, specs, view_range)
+        opening_symbols = opening_plan_symbols_world(args.view, specs, view_range)
+        opening_lines_world = list(opening_symbols.segments)
+        opening_arcs_world = list(opening_symbols.arcs)
+        fit_source = (
+            wall_lines_world
+            + opening_lines_world
+            + opening_fit_helper_segments(opening_symbols)
         )
+        min_u, min_v, scale, off_x, off_y, m_per_px, bounds_world = (
+            _pixel_mapping_from_world_lines(
+                fit_source,
+                width_px=args.width_px,
+                height_px=args.height_px,
+                margin_px=args.margin_px,
+            )
+        )
+        lines_px = _world_segments_to_px(
+            wall_lines_world,
+            min_u=min_u,
+            min_v=min_v,
+            scale_px_per_m=scale,
+            off_x=off_x,
+            off_y=off_y,
+            height_px=args.height_px,
+        )
+        opening_lines_px = _world_segments_to_px(
+            opening_lines_world,
+            min_u=min_u,
+            min_v=min_v,
+            scale_px_per_m=scale,
+            off_x=off_x,
+            off_y=off_y,
+            height_px=args.height_px,
+        )
+        opening_arcs_px = _world_arcs_to_px(
+            opening_arcs_world,
+            min_u=min_u,
+            min_v=min_v,
+            scale_px_per_m=scale,
+            off_x=off_x,
+            off_y=off_y,
+            height_px=args.height_px,
+        )
+        opening_line_count = len(opening_lines_px)
+        opening_arc_count = len(opening_arcs_px)
     state: dict[str, float | str] = {}
     if args.view_id is not None:
         state = {
@@ -303,9 +461,13 @@ async def ortho_snapshot(params: dict[str, Any]) -> dict[str, Any]:
         "width_px": args.width_px,
         "height_px": args.height_px,
         "lines_px": lines_px,
+        "opening_lines_px": opening_lines_px,
+        "opening_arcs_px": opening_arcs_px,
         "world_bounds_uv": bounds_world,
         "meters_per_px": m_per_px,
         "line_count": len(lines_px),
+        "opening_line_count": opening_line_count,
+        "opening_arc_count": opening_arc_count,
         "view_state": state,
         "view_range": view_range,
     }
@@ -328,12 +490,89 @@ async def export_dxf_walls(params: dict[str, Any]) -> dict[str, Any]:
             "No hay muros en la sesión para exportar.",
         )
     view_range = _normalized_view_range(args.view, args.view_range)
-    lines_world = _build_lines_world(args.view, specs, view_range)
-    write_wall_projection_dxf(path, args.view, lines_world)
+    wall_lines_world = _build_lines_world(args.view, specs, view_range)
+    opening_symbols = opening_plan_symbols_world(args.view, specs, view_range)
+    opening_lines_world = list(opening_symbols.segments)
+    opening_arcs_world = list(opening_symbols.arcs)
+    write_wall_projection_dxf(
+        path,
+        args.view,
+        wall_lines_world,
+        opening_lines_world,
+        opening_arcs_world,
+    )
     return {
         "path": str(path),
-        "segment_count": len(lines_world),
+        "segment_count": len(wall_lines_world),
+        "opening_segment_count": len(opening_lines_world),
+        "opening_arc_count": len(opening_arcs_world),
         "view": args.view,
+    }
+
+
+async def export_plan(params: dict[str, Any]) -> dict[str, Any]:
+    """Exporta plano MIVED en DXF o PDF con cajetín (SH-F3-08 / SH-F3-09 MVP)."""
+    args = ExportPlanParams.model_validate(params)
+    if args.format == "dxf":
+        dxf_out = await export_dxf_walls(
+            {
+                "out_path": args.out_path,
+                "view": args.view,
+                "view_range": args.view_range,
+            }
+        )
+        return {"ok": True, "path": dxf_out["path"], "format": "dxf", **dxf_out}
+
+    path = Path(args.out_path).expanduser()
+    if path.suffix.lower() != ".pdf":
+        raise RpcError(
+            ErrorCode.INVALID_PARAMS,
+            "out_path debe terminar en .pdf para format=pdf",
+        )
+    path = path.resolve()
+    specs = topo_registry.all_wall_specs()
+    if not specs:
+        raise RpcError(
+            ErrorCode.INVALID_PARAMS,
+            "No hay muros en la sesión para exportar.",
+        )
+    session = get_session()
+    storey_name = getattr(session.storey, "Name", None)
+    sheet_title = f"Planta — {storey_name}" if storey_name else "Planta arquitectónica"
+    sheet_payload: dict[str, Any] = {
+        "sheet_id": "sheet_planta_01",
+        "project_name": _ifc_project_name(session),
+        "sheet_title": sheet_title,
+    }
+    if args.sheet is not None:
+        sheet_payload.update(args.sheet)
+    spec = DeliverySheetSpec.model_validate(sheet_payload)
+    validation = validate_sheet_spec(spec)
+    if not validation.ok:
+        messages = "; ".join(i.message for i in validation.issues if i.severity == "error")
+        raise RpcError(
+            ErrorCode.INVALID_PARAMS,
+            f"Hoja inválida: {messages}",
+        )
+    view_range = _normalized_view_range(args.view, args.view_range)
+    wall_lines_world = _build_lines_world(args.view, specs, view_range)
+    opening_symbols = opening_plan_symbols_world(args.view, specs, view_range)
+    write_delivery_sheet_pdf(
+        path,
+        spec,
+        wall_lines_world=wall_lines_world,
+        opening_lines_world=list(opening_symbols.segments),
+        opening_arcs_world=list(opening_symbols.arcs),
+    )
+    return {
+        "ok": True,
+        "path": str(path),
+        "format": "pdf",
+        "segment_count": len(wall_lines_world),
+        "opening_segment_count": len(opening_symbols.segments),
+        "opening_arc_count": len(opening_symbols.arcs),
+        "view": args.view,
+        "norma": args.norma,
     }
 
 
@@ -341,3 +580,29 @@ def register(dispatcher: Dispatcher) -> None:
     """Registra métodos ``draw.*``."""
     dispatcher.register("draw.ortho_snapshot", ortho_snapshot)
     dispatcher.register("draw.export_dxf_walls", export_dxf_walls)
+    dispatcher.register("draw.export_plan", export_plan)
+    dispatcher.register("draw.get_sheet_defaults", get_sheet_defaults)
+    dispatcher.register("draw.validate_sheet", validate_sheet)
+
+
+async def get_sheet_defaults(params: dict[str, Any]) -> dict[str, Any]:
+    """Devuelve una ``DeliverySheetSpec`` por defecto (A3 planta, escala 1:N)."""
+    args = GetSheetDefaultsParams.model_validate(params)
+    spec = DeliverySheetSpec.model_validate(
+        {
+            "sheet_id": args.sheet_id,
+            "paper": args.paper,
+            "orientation": args.orientation,
+            "scale_denominator": args.scale_denominator,
+            "project_name": args.project_name,
+            "sheet_title": args.sheet_title,
+        }
+    )
+    return spec.model_dump()
+
+
+async def validate_sheet(params: dict[str, Any]) -> dict[str, Any]:
+    """Valida metadatos de hoja antes de export con cajetín (SH-F3-10 MVP)."""
+    spec = DeliverySheetSpec.model_validate(params)
+    result: SheetValidationResult = validate_sheet_spec(spec)
+    return result.model_dump()

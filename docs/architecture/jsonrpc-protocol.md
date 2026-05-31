@@ -186,8 +186,10 @@ Solo del backend al frontend. Eventos asíncronos:
 | Método | Params | Result |
 |--------|--------|--------|
 | `draw.ortho_snapshot` | `{ "view": "top\|front\|right\|north\|south\|east\|west", "width_px": 1280, "height_px": 800, "margin_px": 24, "view_id": "<opcional>", "requested_scale_m_per_px": <opcional>, "view_range": { ... } }` | Líneas 2D en píxeles + `world_bounds_uv`, `meters_per_px`, `view_range`. Cardinales alineadas con cámaras ortográficas Godot (+Y = norte); `front` ≡ `north`, `right` ≡ `west`. |
-| `draw.export_dxf_walls` | `{ "out_path": ".../walls.dxf", "view": "top\|front\|right" (opcional, por defecto `top`), "view_range": { ... } (opcional) }` | `{ "path": "...", "segment_count": <int>, "view": "..." }` — DXF R2010 mínimo, capa `WALLS`, proyección **analítica** (metros en plano de la vista). |
-| `draw.export_plan` | `{ "level": "<storey_guid>", "format": "dxf\|pdf", "out_path": "...", "norma": "MIVED" }` | `{ "ok": true, "path": "..." }` |
+| `draw.export_dxf_walls` | `{ "out_path": ".../walls.dxf", "view": "top\|front\|right" (opcional, por defecto `top`), "view_range": { ... } (opcional) }` | `{ "path": "...", "segment_count": <int>, "opening_segment_count": <int>, "opening_arc_count": <int>, "view": "..." }` — DXF R2010 mínimo; muros en capa `WALLS`, simbología de huecos (líneas + arcos de puerta) en `AXON_OPENINGS` (planta). |
+| `draw.get_sheet_defaults` | `{ "paper": "A3" (opc.), "orientation": "landscape" (opc.), "scale_denominator": 100 (opc.), "project_name": "...", "sheet_title": "...", "sheet_id": "..." (opc.) }` | Objeto `DeliverySheetSpec` serializado (formato ISO, escala 1:N, marco útil mm). Ver [`delivery-sheet.md`](delivery-sheet.md). |
+| `draw.validate_sheet` | Objeto `DeliverySheetSpec` completo | `{ "ok": <bool>, "issues": [ { "field": "...", "message": "...", "severity": "error\|warning" }, ... ] }` |
+| `draw.export_plan` | `{ "level": "<storey_guid>" (opc., reservado MVP), "format": "dxf\|pdf", "out_path": "...", "norma": "MIVED", "view": "top\|front\|right" (opc.), "view_range": { ... } (opc.), "sheet": { ...DeliverySheetSpec parcial... } (opc., solo pdf) }` | `{ "ok": true, "path": "...", "format": "...", "segment_count": <int>, ... }` — PDF incluye marco, cajetín y geometría analítica; DXF delega en `draw.export_dxf_walls`. |
 | `draw.export_section` | `{ "plane": {...}, "format": "...", "out_path": "..." }` | `{ "ok": true, "path": "..." }` |
 
 Ejemplo de **`result`** de `draw.ortho_snapshot` (campos relevantes; sin motor alternativo de proyección):
@@ -198,9 +200,13 @@ Ejemplo de **`result`** de `draw.ortho_snapshot` (campos relevantes; sin motor a
   "width_px": 1280,
   "height_px": 800,
   "lines_px": [[120.5, 400.0, 880.2, 400.0]],
+  "opening_lines_px": [[300.0, 410.0, 360.0, 410.0]],
+  "opening_arcs_px": [[300.0, 410.0, 45.0, 0.0, -1.5707963267948966]],
   "world_bounds_uv": [-10.0, -10.0, 10.0, 10.0],
   "meters_per_px": 0.02,
   "line_count": 42,
+  "opening_line_count": 3,
+  "opening_arc_count": 1,
   "view_state": {},
   "view_range": {
     "cut_plane_m": 1.2,

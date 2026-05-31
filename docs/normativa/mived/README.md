@@ -6,42 +6,67 @@ Documentos publicados por el **Ministerio de la Vivienda, Hábitat y Edificacion
 
 ## Documentos integrados
 
-| Documento | Año | Páginas | Fuente PDF | Extracto operativo | Estado |
-|-----------|-----|---------|------------|--------------------|--------|
-| **CCRD Vol. I** — Código de Construcción RD, Volumen I | 2025 | 689 | [`sources/mived/ccrd-vol-i-2025.pdf`](../sources/mived/ccrd-vol-i-2025.pdf) | [`ccrd-vol-i.md`](ccrd-vol-i.md) | 🟡 TOC + plan extraído |
-| **CCRD Vol. II** — Código de Construcción RD, Volumen II | 2025 | 465 | [`sources/mived/ccrd-vol-ii-2025.pdf`](../sources/mived/ccrd-vol-ii-2025.pdf) | [`ccrd-vol-ii.md`](ccrd-vol-ii.md) | 🟡 TOC + plan extraído |
+### Volúmenes completos (CCRD 2025)
+
+| Documento | Páginas | Fuente PDF | Extracto operativo | Estado |
+|-----------|---------|------------|--------------------|--------|
+| **CCRD Vol. I** — Generales, sismo, planos, licencia, suelos, hormigón | 689 | [`ccrd-vol-i-2025.pdf`](../sources/mived/ccrd-vol-i-2025.pdf) | [`ccrd-vol-i.md`](ccrd-vol-i.md) | 🟡 TOC + plan |
+| **CCRD Vol. II** — MHADL, aluminio, mampostería, acero, madera, vidrios | 465 | [`ccrd-vol-ii-2025.pdf`](../sources/mived/ccrd-vol-ii-2025.pdf) | [`ccrd-vol-ii.md`](ccrd-vol-ii.md) | 🟡 TOC |
+
+### Volúmenes temáticos MIVHED (2025) — integrados mayo 2026
+
+| Documento | Páginas | Fuente PDF | Extracto operativo | Estado |
+|-----------|---------|------------|--------------------|--------|
+| **Vol. II** Instalaciones hidrosanitarias | 161 | [`ccrd-vol-ii-instalaciones-hidrosanitarias-2025.pdf`](../sources/mived/ccrd-vol-ii-instalaciones-hidrosanitarias-2025.pdf) | [`ccrd-vol-ii-instalaciones-hidrosanitarias.md`](ccrd-vol-ii-instalaciones-hidrosanitarias.md) | 🟡 TOC |
+| **Vol. III** Instalaciones eléctricas | 181 | [`ccrd-vol-iii-instalaciones-electricas-2025.pdf`](../sources/mived/ccrd-vol-iii-instalaciones-electricas-2025.pdf) | [`ccrd-vol-iii-instalaciones-electricas.md`](ccrd-vol-iii-instalaciones-electricas.md) | 🟡 TOC |
+| **Vol. IV** Instalaciones mecánicas | 305 | [`ccrd-vol-iv-instalaciones-mecanicas-2025.pdf`](../sources/mived/ccrd-vol-iv-instalaciones-mecanicas-2025.pdf) | [`ccrd-vol-iv-instalaciones-mecanicas.md`](ccrd-vol-iv-instalaciones-mecanicas.md) | 🟡 TOC |
+| **Vol. V** Diseño arquitectónico (espacios mínimos) | 348 | [`ccrd-vol-v-diseno-arquitectonico-2025.pdf`](../sources/mived/ccrd-vol-v-diseno-arquitectonico-2025.pdf) | [`ccrd-vol-v-diseno-arquitectonico.md`](ccrd-vol-v-diseno-arquitectonico.md) | 🟡 TOC · 🔴 Fase 3 |
+
+### Ediciones estructurales parciales (referencia)
+
+| Documento | Páginas | Fuente PDF | Notas |
+|-----------|---------|------------|-------|
+| Vol. I estructural — Tomo 1 | 498 | [`ccrd-vol-i-estructural-tomo-1-2025.pdf`](../sources/mived/ccrd-vol-i-estructural-tomo-1-2025.pdf) | Repartición temática; **canónico =** [`ccrd-vol-i-2025.pdf`](../sources/mived/ccrd-vol-i-2025.pdf) |
+| Vol. I estructural — Tomo 2 (MHADL) | 322 | [`ccrd-vol-i-estructural-tomo-2-mhadl-2025.pdf`](../sources/mived/ccrd-vol-i-estructural-tomo-2-mhadl-2025.pdf) | Título 6 MHADL; solapa con [`ccrd-vol-ii.md`](ccrd-vol-ii.md) |
+
+> Los PDFs temáticos **no** sustituyen a los volúmenes completos I–II para estructura; sirven para consulta por disciplina y extracción por capítulo.
+
+---
 
 ## Cobertura del CCRD por volumen
 
-| Volumen | Contenido principal | Publicado |
-|---------|--------------------|-----------|
-| **Vol. I** | Títulos 1 (generales), 2 (cargas sísmicas), 3 (planos/licencias), 3.1 (supervisión), 4 (suelos y fundaciones), 5 (hormigón armado) | ✅ 2025 |
-| **Vol. II** | Títulos 6 (muros hormigón ductilidad limitada), 7 (aluminio), 8 (mampostería), 9 (acero), 10 (madera), 11 (vidrios) | ✅ 2025 |
-| Vol. III–V | Anunciados en el CCRD pero no publicados aún (refs en Vol. II mencionan "Vol. V Título 3: Estacionamiento" y "Vol. V Título 6: Barreras Arquitectónicas") | ⏳ Pendiente |
+| Volumen | Contenido principal | En repo |
+|---------|---------------------|---------|
+| **Vol. I** (completo) | Generales, sismo, planos/licencias, suelos, hormigón | ✅ |
+| **Vol. II** (completo) | MHADL, aluminio, mampostería, acero, madera, vidrios | ✅ |
+| **Vol. II** (hidrosanitarias) | Agua, saneamiento, planos hidrosanitarios | ✅ 2025 |
+| **Vol. III** (eléctricas) | Instalaciones eléctricas | ✅ 2025 |
+| **Vol. IV** (mecánicas) | HVAC, ventilación | ✅ 2025 |
+| **Vol. V** (arquitectónico) | Espacios mínimos vivienda urbana, diseño arquitectónico | ✅ 2025 |
 
-## Documentos pendientes de cargar
-
-Cuando MIVED publique:
-
-- [ ] CCRD Volumen III (cuando se publique).
-- [ ] CCRD Volumen IV (cuando se publique).
-- [ ] CCRD Volumen V (cuando se publique — contendrá estacionamiento y barreras, hoy reguladas por R-002 y R-007 MOPC).
-- [ ] Reglamentos suplementarios bajo la Ley 160-21.
+---
 
 ## Relación con la normativa histórica MOPC
 
-El CCRD está sustituyendo progresivamente los reglamentos técnicos R-XXX que históricamente publicaba el MOPC. Estado de sustitución identificado:
+| Reglamento MOPC histórico | Equivalente CCRD 2025 | Estado en AxonBIM |
+|--------------------------|------------------------|-------------------|
+| R-001 (Sismo) | Vol. I Título 2 | Sustituido |
+| R-033 (Hormigón) | Vol. I Título 5 | Sustituido |
+| R-024 (Geotecnia) | Vol. I Título 4 | Sustituido |
+| R-027, R-028, R-029 | Vol. II Títulos 8–10 | Sustituido |
+| **R-016 (Espacios mínimos)** | **Vol. V Título 1** | ✅ PDF integrado; extracto numérico pendiente |
+| R-008 (Sanitarias) | Vol. II hidrosanitarias | ✅ PDF integrado |
+| R-003, R-010 (Eléctricas) | Vol. III | ✅ PDF integrado |
+| R-005 (Dibujo planos) | Vol. I §3.7 + disciplinas | Coexistencia / prevalece CCRD |
+| R-002 (Estacionamiento) | Anunciado en CCRD | ⏳ Sin PDF Vol. dedicado aún |
+| R-007 (Barreras) | Anunciado en CCRD Vol. V+ | Vigente MOPC hasta extracto CCRD |
 
-| Reglamento MOPC histórico | Equivalente CCRD | Estado |
-|--------------------------|------------------|--------|
-| R-001 (Sismo, 2011) | CCRD Vol. I Título 2 | Sustituido en 2025 |
-| R-033 (Hormigón armado, 2012) | CCRD Vol. I Título 5 | Sustituido en 2025 |
-| R-024 (Geotecnia, 2006) | CCRD Vol. I Título 4 | Sustituido (R-024 puede seguir como referencia) |
-| R-027 (Mampostería, 2007) | CCRD Vol. II Título 8 | Sustituido en 2025 |
-| R-028 (Acero, 2007) | CCRD Vol. II Título 9 | Sustituido en 2025 |
-| R-029 (Madera, 2009) | CCRD Vol. II Título 10 | Sustituido en 2025 |
-| R-002 (Estacionamiento, 1991) | CCRD Vol. V Título 3 (anunciado) | Vigente hasta publicación Vol. V |
-| R-007 (Barreras arquitectónicas, 1991) | CCRD Vol. V Título 6 (anunciado) | Vigente hasta publicación Vol. V |
-| R-005 (Dibujo de planos) | CCRD Vol. I §3.7 (parcial) | Probable coexistencia |
+> **Para el agente:** cuando un cálculo requiera ambos (CCRD + R-XXX histórico), prevalece el CCRD si cubre el caso.
 
-> **Para el agente:** cuando un cálculo requiera ambos (CCRD + R-XXX histórico), prevalece el CCRD. Los R-XXX son referencia y pueden aplicar si el CCRD no cubre el caso.
+---
+
+## Prioridad de extracción (Fase 3)
+
+1. [`ccrd-vol-v-diseno-arquitectonico.md`](ccrd-vol-v-diseno-arquitectonico.md) Cap. 1.3 — áreas mínimas (sustituye R-016).
+2. [`ccrd-vol-i.md`](ccrd-vol-i.md) §3.7.2–3.7.3 — presentación y simbología de planos arquitectónicos.
+3. [`ccrd-vol-ii-instalaciones-hidrosanitarias.md`](ccrd-vol-ii-instalaciones-hidrosanitarias.md) Cap. 1.3–1.4 — planos hidrosanitarios.

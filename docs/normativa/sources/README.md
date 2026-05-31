@@ -8,7 +8,7 @@ Esta carpeta contiene los PDFs oficiales tal como se publican. **Nunca editar es
 
 ```
 sources/
-├── mived/         # CCRD Vol. I y Vol. II (2025)
+├── mived/         # CCRD Vol. I–II completos + Vol. II–V temáticos + tomos estructurales (2025)
 ├── mopc/          # 23 reglamentos R-001…R-033 + catálogo DGRS
 └── otros/         # Pendiente: CONARTED, INDOCAL, INAPA, SIE, ONESVIE, etc.
 ```
@@ -27,6 +27,12 @@ sources/
 |---------|---------|--------|------|-----------|
 | `mived/ccrd-vol-i-2025.pdf` | 689 | 25 MB | 📄 Con texto | Agosto 2025 |
 | `mived/ccrd-vol-ii-2025.pdf` | 465 | 16 MB | 📄 Con texto | Agosto 2025 |
+| `mived/ccrd-vol-ii-instalaciones-hidrosanitarias-2025.pdf` | 161 | 8.6 MB | 📄 | 2025 |
+| `mived/ccrd-vol-iii-instalaciones-electricas-2025.pdf` | 181 | 8.2 MB | 📄 | 2025 |
+| `mived/ccrd-vol-iv-instalaciones-mecanicas-2025.pdf` | 305 | 7.9 MB | 📄 | 2025 |
+| `mived/ccrd-vol-v-diseno-arquitectonico-2025.pdf` | 348 | 12 MB | 📄 | 2025 |
+| `mived/ccrd-vol-i-estructural-tomo-1-2025.pdf` | 498 | 5.4 MB | 📄 | 2025 (edición parcial) |
+| `mived/ccrd-vol-i-estructural-tomo-2-mhadl-2025.pdf` | 322 | 9.8 MB | 📄 | 2025 (Título 6 MHADL) |
 
 ### MOPC
 | Archivo | Páginas | Tamaño | Tipo |
@@ -56,7 +62,8 @@ sources/
 | `mopc/r-032-incendios-2019.pdf` | 92 | 2.0 MB | 📄 |
 | `mopc/r-033-hormigon-armado-2012.pdf` | 171 | 5.4 MB | 📄 |
 
-**Totales:** 25 PDFs · ~185 MB · ~2 400 páginas.
+**Totales MIVED:** 8 PDFs · ~92 MB adicionales temáticos (además de Vol. I–II completos).
+**Totales repo normativa:** 33 PDFs · ~277 MB · ~3 900 páginas (aprox.).
 
 ## PDFs escaneados que requieren OCR
 

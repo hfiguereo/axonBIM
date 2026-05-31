@@ -9,6 +9,15 @@ versionado según [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Añadido
 
+- **Integración CCRD Vol. II–V (2025):** 6 PDFs MIVHED en [`docs/normativa/sources/mived/`](docs/normativa/sources/mived/) (hidrosanitarias, eléctricas, mecánicas, diseño arquitectónico, tomos estructurales); extractos operativos en [`docs/normativa/mived/`](docs/normativa/mived/); índices actualizados; R-016 marcado como referencia histórica frente a Vol. V.
+- **Contorno de muro en planta (SH-F3-03, MVP):** vista ``top`` de ``draw.ortho_snapshot`` y export DXF usan doble línea analítica (±grosor/2) con recorte en huecos; módulo ``wall_plan.py``.
+- **Contrato de hoja de entrega (SH-F3-01 / SH-F3-10 MVP):** ``DeliverySheetSpec``, RPC ``draw.get_sheet_defaults`` y ``draw.validate_sheet``; ADR-0006 y [`docs/architecture/delivery-sheet.md`](docs/architecture/delivery-sheet.md).
+- **Export PDF con cajetín (SH-F3-08 / SH-F3-09 MVP):** RPC ``draw.export_plan`` con ``format=pdf``; módulos ``pdf_sheet.py`` y ``title_block.py`` (ReportLab); planta analítica + rotulación mínima en A3 apaisada.
+- **Exportar plano PDF desde la cinta (SH-F3-15 parcial):** botón **PDF MIVED** en pestaña **Vista** → **Entrega 2D**; flujo ``get_sheet_defaults`` → ``validate_sheet`` → ``export_plan``.
+- **Vista 2D vectorial a pantalla completa:** pestañas Planta / N/S/E/O muestran el lienzo analítico (`draw.ortho_snapshot`) sobre el viewport; el render 3D se pausa mientras el overlay vectorial está activo.
+- **Vista previa de hoja en lienzo 2D (SH-F3-15):** conmutador **Vista previa hoja MIVED** superpone marco/cajetín A3 en el canvas vectorial.
+- **Cinta reorganizada:** pestañas Inicio / Insertar / Vista / Preferencias con bloques horizontales; iconos de herramientas ampliados (28 px) y tooltips descriptivos.
+- **Huella simbólica de huecos en 2D** (SH-F3-04 / SH-F3-06, MVP planta): ``draw.ortho_snapshot`` devuelve ``opening_lines_px``, ``opening_arcs_px`` y contadores; export DXF escribe líneas y arcos en capa ``AXON_OPENINGS``; lienzo 2D Godot dibuja trazos y arcos de puerta en color distinto.
 - Cinta **Preferencias**: motor del viewport (OpenGL Compatibility vs Vulkan Forward+), nota sobre CUDA vs Godot; perfil Linux **`AXONBIM_GPU_PROFILE`** con botón para escribir **`.env.axonbim`** en la raíz del repo; `./start` carga ese archivo antes de `linux_profile.sh`. Plantilla [`scripts/dev/env.axonbim.example`](scripts/dev/env.axonbim.example). Iconos de acciones (abrir IFC, export 2D/DXF, modo 2D, engranaje, añadir nivel) y **icono de aplicación** wordmark.
 - Vistas 2D: **norte de proyecto (+Y)**, elevaciones **N/S/E/O** en el navegador; **pestañas dinámicas** (solo *Modelado 3D* al inicio; la barra de pestañas aparece si hay más de una vista abierta). Cámara ortográfica y export por RPC (`draw.ortho_snapshot`) usan la vista canónica (`top`, `north`/`south`/`east`/`west`; `front`/`right` siguen siendo alias de norte y oeste).
 - RPC ``project.update_storey`` (nombre y/o cota de ``IfcBuildingStorey``). En Godot: datums de nivel en vista 3D (perímetro en plano XY, etiqueta, grip seleccionable), rama **Niveles** en el Project Browser y panel de edición en Propiedades.
@@ -45,9 +54,11 @@ versionado según [Semantic Versioning](https://semver.org/lang/es/).
 - ``geom.extrude_face`` / IFC: ``topo_map`` coherente con el GUID del muro (``face_topo_id_table`` con ``parent_guid``); ``update_wall_geometry`` regenera representación **Body** y placement al editar la caja (el `.ifc` guardado refleja extrusiones).
 - Linux: `scripts/dev/linux_profile.sh` ya no exporta `DRI_PRIME=0` (inválido en Mesa); perfil explícito `AXONBIM_GPU_PROFILE` (`auto` \| `integrated` \| `dedicated`).
 - `draw.ortho_snapshot`: parámetro `view` con **norte/sur/este/oeste** además de `top`/`front`/`right`; la proyección 2D queda alineada con las cámaras ortográficas de Godot (sur y este invierten el eje horizontal respecto a norte y oeste).
+- **Navegación 3D:** rueda arriba **acerca** y rueda abajo **aleja** (convención CAD / mapas).
 
 ### Corregido
 
+- **Zoom con rueda en vista 2D vectorial (planta):** overlay vectorial activo en pestañas 2D; pan/zoom alineados al espacio del snapshot (origen arriba-izq); anclaje estable bajo el cursor; entrada de ratón convertida desde el contenedor del viewport; el zoom 3D no compite con el lienzo 2D.
 - Push/Pull: llamada a ``remap_active_face_topo`` con los **tres** argumentos esperados (`guid`, cara anterior, `topo_map`), evitando error de script en Godot tras ``geom.extrude_face`` exitoso; texto de error más claro cuando el backend no reconoce el ``topo_id``.
 
 ## [0.1.0-alpha.2] — 2026-05-07

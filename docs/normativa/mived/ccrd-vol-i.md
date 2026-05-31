@@ -94,8 +94,9 @@ Secciones del Título 3 que AxonBIM **debe** soportar al exportar planos:
 
 - El CCRD Título 2 sustituye al **R-001** (Reglamento sísmico MOPC, 2011) — pero R-001 puede seguir siendo referencia útil.
 - El CCRD Título 5 toma elementos del **ACI 318** (referencia internacional para hormigón armado).
-- Las instalaciones sanitarias se rigen además por normativas **INAPA** complementarias.
-- Las instalaciones eléctricas referencian **NEC** (National Electrical Code) y normas **SIE**.
+- **Espacios mínimos vivienda:** [`ccrd-vol-v-diseno-arquitectonico.md`](ccrd-vol-v-diseno-arquitectonico.md) (Vol. V) sustituye operativamente al MOPC **R-016**.
+- **Instalaciones hidrosanitarias:** [`ccrd-vol-ii-instalaciones-hidrosanitarias.md`](ccrd-vol-ii-instalaciones-hidrosanitarias.md) complementa / sustituye **R-008**.
+- Las instalaciones eléctricas referencian **NEC** y normas **SIE**; ver [`ccrd-vol-iii-instalaciones-electricas.md`](ccrd-vol-iii-instalaciones-electricas.md).
 
 ## 6. Plan de extracción
 

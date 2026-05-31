@@ -51,12 +51,12 @@ Esto **no** cierra la fase: es la base técnica sobre la que se construye la cap
 
 ### SH-F3-01 — Contrato de “hoja” y vista de entrega
 
-- **Estado:** Abierto
+- **Estado:** Parcial (spec + RPC + ADR + export PDF MVP; paridad DXF con layout pendiente)
 - **Qué:** Definición estable de escala, marco útil, área de dibujo y metadatos mínimos por hoja (aunque sea interno en JSON o recurso Godot).
 - **Cómo:** Decisión de capa: backend (plantilla + export) vs Godot (layout) vs mixto; documentada en ADR corto si hay dos fuentes de verdad.
 - **Por qué:** Sin esto, cajetín/PDF/sección se implementan como parches inconexos (punto ciego de integración).
 - **Hecho cuando:** Un flujo “exportar hoja planta A1/A3 de prueba” con escala declarada en archivo o en metadatos exportados.
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** [`delivery_sheet.py`](../../src/axonbim/drawing/delivery_sheet.py), [`delivery-sheet.md`](../../docs/architecture/delivery-sheet.md), ADR-0006, RPC `draw.get_sheet_defaults` / `draw.validate_sheet`.
 
 ---
 
@@ -73,23 +73,23 @@ Esto **no** cierra la fase: es la base técnica sobre la que se construye la cap
 
 ### SH-F3-03 — Grosores y jerarquía gráfica de muros en planta
 
-- **Estado:** Abierto
+- **Estado:** Parcial (contorno doble línea en planta; grosores CCRD §4.2 pendientes)
 - **Qué:** Representación de muros en planta alineada a la convención adoptada (no solo segmento centro).
 - **Cómo:** Post-proceso sobre `draw.ortho_snapshot` / polilíneas analíticas; grosor según tabla SH-F3-02.
 - **Por qué:** Diferencia entre “vista técnica” y “debug geométrico”.
 - **Hecho cuando:** Comparación visual o vectorial aceptada contra checklist interno (golden file).
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** [`wall_plan.py`](../../src/axonbim/drawing/wall_plan.py), `tests/unit/test_wall_plan.py`, `draw.ortho_snapshot` vista `top`.
 
 ---
 
 ### SH-F3-04 — Modelo mínimo de huecos (puertas / ventanas)
 
-- **Estado:** Abierto
+- **Estado:** Parcial (huella simbólica en planta; simbología completa en SH-F3-06)
 - **Qué:** Entidades o parámetros IFC (o derivados) suficientes para **simbología** de aperturas en planta.
 - **Cómo:** `ifc.create_*` incremental o importación; decidir MVP (rectángulo + eje + ancho/alto).
 - **Por qué:** Arcos de puerta y líneas de ventana **no tienen anclaje** si el modelo solo tiene muros caja.
 - **Hecho cuando:** Al menos un tipo de hueco en modelo de prueba aparece en 2D con convención acordada.
-- **Evidencia / enlaces:** Dependencia lógica de modelado 3D: **SH-F2-12** ([`fase-02-subhitos.md`](fase-02-subhitos.md)).
+- **Evidencia / enlaces:** [`opening_footprint.py`](../../src/axonbim/drawing/opening_footprint.py), tests `test_draw_ortho_snapshot_includes_opening_footprint_in_top_view`, capa `AXON_OPENINGS` en DXF.
 
 ---
 
@@ -106,12 +106,12 @@ Esto **no** cierra la fase: es la base técnica sobre la que se construye la cap
 
 ### SH-F3-06 — Simbología de aperturas en planta
 
-- **Estado:** Abierto
+- **Estado:** Parcial (arco de puerta + jambas en planta; líneas de ventana pendientes)
 - **Qué:** Arcos de puerta, muescas, líneas de ventana según convención adoptada.
 - **Cómo:** Geometría 2D derivada de SH-F3-04 + reglas de dibujo.
 - **Por qué:** Es el corazón del hito “sustituir proyección plana” del ROADMAP.
 - **Hecho cuando:** Checklist visual interno cubierta en fixture de proyecto.
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** [`opening_footprint.py`](../../src/axonbim/drawing/opening_footprint.py) (`OpeningArcWorld`), tests `test_draw_ortho_snapshot_door_opening_includes_swing_arc`, arcos DXF `ARC` en capa `AXON_OPENINGS`.
 
 ---
 
@@ -128,34 +128,34 @@ Esto **no** cierra la fase: es la base técnica sobre la que se construye la cap
 
 ### SH-F3-08 — Export PDF reproducible
 
-- **Estado:** Abierto
+- **Estado:** Parcial (PDF vectorial con marco, cajetín y geometría analítica vía `draw.export_plan`)
 - **Qué:** PDF vectorial o híbrido con fuentes y márgenes definidos; misma semántica que DXF donde se prometa.
 - **Cómo:** Librería Python (p. ej. ReportLab, cairo, o vía Godot según decisión SH-F3-01).
 - **Por qué:** Presentación oficial casi siempre exige PDF; PNG no basta como único entregable.
 - **Hecho cuando:** PDF de proyecto sintético pasa checklist de metadatos (escala, nombre proyecto, fecha).
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** [`pdf_sheet.py`](../../src/axonbim/drawing/pdf_sheet.py), `draw.export_plan` format=pdf, `tests/unit/test_pdf_sheet.py`.
 
 ---
 
 ### SH-F3-09 — Cajetín y rotulación MIVED
 
-- **Estado:** Abierto
+- **Estado:** Parcial (layout parametrizado desde `DeliverySheetSpec`; campos CCRD §3.7.2 pendientes)
 - **Qué:** Bloque de título con campos obligatorios acordados (proyecto, plano, revisión, responsable, etc.).
 - **Cómo:** Plantilla parametrizada consumida por el mismo pipeline que SH-F3-08/02.
 - **Por qué:** Criterio de salida ROADMAP (“presentación oficial”).
 - **Hecho cuando:** Campos validados contra checklist interno MIVED (paráfrasis operativa).
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** [`title_block.py`](../../src/axonbim/drawing/title_block.py), integrado en `pdf_sheet.py`.
 
 ---
 
 ### SH-F3-10 — Checklist MIVED automatizable
 
-- **Estado:** Abierto
+- **Estado:** Parcial (validación mínima de hoja vía `draw.validate_sheet`; reglas normativas pendientes)
 - **Qué:** Reglas ejecutables (capas presentes, textos mínimos, escala declarada, cajetín completo).
 - **Cómo:** Comando o RPC `draw.validate_sheet` (nombre ilustrativo); resultado estructurado para UI.
 - **Por qué:** Evita que la “norma en cabeza humana” sea el único control (punto ciego de QA).
 - **Hecho cuando:** Proyecto bueno pasa; proyecto incompleto falla con mensajes accionables.
-- **Evidencia / enlaces:** actualizar `jsonrpc-protocol.md` si hay RPC nuevo.
+- **Evidencia / enlaces:** [`delivery_sheet.py`](../../src/axonbim/drawing/delivery_sheet.py), `draw.validate_sheet` en `jsonrpc-protocol.md`.
 
 ---
 
@@ -205,9 +205,9 @@ Esto **no** cierra la fase: es la base técnica sobre la que se construye la cap
 
 ### SH-F3-15 — UX de entrega en Godot (flujo único)
 
-- **Estado:** Abierto
+- **Estado:** Parcial (export PDF + vista previa de hoja en canvas 2D; panel dedicado y edición de metadatos pendientes)
 - **Qué:** Flujo guiado: elegir hoja → previsualizar → export → resultado de validación SH-F3-10.
 - **Cómo:** Paneles existentes (Proyecto / 2D) extendidos sin duplicar lógica normativa en GDScript.
 - **Por qué:** Evita que el usuario tenga que ensambrar a mano pasos que el backend ya puede orquestar vía RPC.
 - **Hecho cuando:** Demo grabada o checklist manual en `docs/manual-de-axonbim.md`.
-- **Evidencia / enlaces:** —
+- **Evidencia / enlaces:** `main_scene.gd` (`ExportPlanPdfButton`), [`docs/manual-de-axonbim.md`](../manual-de-axonbim.md).

@@ -24,7 +24,7 @@ DXF_LAYER_DIM: Final[str] = "AXON_DIM"
 DXF_LAYER_TEXT: Final[str] = "AXON_TEXT"
 #: Sombras / recintos (reservado).
 DXF_LAYER_HATCH: Final[str] = "AXON_HATCH"
-#: Aperturas: huella simbólica (reservado; SH-F3-04+).
+#: Aperturas: huella simbólica en planta (SH-F3-04).
 DXF_LAYER_OPENINGS: Final[str] = "AXON_OPENINGS"
 
 
